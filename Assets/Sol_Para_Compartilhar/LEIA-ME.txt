@@ -1,0 +1,6 @@
+SOL COM CAMERA - Unity 6 / URP
+
+Importe o .unitypackage. Requer Input System (1.20 usado no projeto) e URP (17.5 usado). Em Project Settings > Player > Active Input Handling use Input System Package (New) ou Both e reinicie se solicitado.
+Abra Teste_Sol.unity e clique Play; ou arraste Sol_Com_Camera.prefab para uma cena com chao e collider na layer Default. Desative outras cameras e Audio Listeners da cena.
+WASD/setas: mover; Shift: correr; Espaco: pular; mouse: olhar; V: alternar primeira/terceira pessoa; Q ou botao direito: esquiva.
+O prefab inclui personagem, animacoes, audio, controles e camera com referencias internas. Scripts portateis nao dependem dos menus ou puzzles do jogo original.

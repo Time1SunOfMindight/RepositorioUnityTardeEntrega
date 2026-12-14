@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: 27b7da2adc685d0c81db44ff945e186e
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 107400
+  packageName: FREE Skybox Extended Shader
+  packageVersion: 2.8.0
+  assetPath: Assets/BOXOPHOBIC/Skybox Cubemap Extended/Core/Shaders/Skybox Cubemap
+    Extended.shader
+  uploadId: 1016442

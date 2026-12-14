@@ -1,0 +1,9 @@
+{
+  "name": "Marte.Runtime",
+  "references": [
+    "Unity.InputSystem",
+    "Sol.DashVisual", "PlayerStatus.Signals"
+  ],
+  "autoReferenced": false
+}
+

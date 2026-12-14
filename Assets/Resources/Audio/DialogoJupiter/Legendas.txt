@@ -1,0 +1,62 @@
+JÚPITER	0.000	Por que não ataca? Limita-se apenas a se defender? Diria até que perdeu suas forças,
+JÚPITER	5.000	mas isso seria impossível. Não bastasse ter destruído tudo e
+JÚPITER	8.000	colocado o reino em perigo
+JÚPITER	10.000	por desobedecer a uma simples regra, agora veio também me destruir
+JÚPITER	13.000	pessoalmente? Sou uma ameaça para você?
+SOL	0.000	Destruir? Ameaça? Esse nunca foi meu objetivo! Tudo isso não
+SOL	5.000	passa de um grande engano, uma armadilha.
+SOL	7.000	Sempre fomos aliados, então o que o leva a acreditar que eu destruiria
+SOL	12.000	o reino por vontade própria?
+JÚPITER	0.000	Todos nós sofremos com o desaparecimento da Lua, mas o que você
+JÚPITER	3.000	tinha em mente quando abandonou seu posto?
+JÚPITER	4.000	Colocou todos em risco sem sequer saber o que faria a seguir. Foi um
+JÚPITER	8.000	ato de puro egoísmo!
+SOL	0.000	Eu sei... Admito que foi um grande erro, e é justamente por isso que
+SOL	4.000	estou aqui. Quero, antes de tudo, pedir perdão por ter permitido que tudo saísse
+SOL	9.000	do controle. Fui irresponsável e egoísta. Deixei minhas emoções falarem mais
+SOL	14.000	alto que meu dever.
+SOL	15.000	Mas não vim apenas para me desculpar.
+SOL	18.000	Preciso da sua ajuda, pois sei que somente o Grande Sábio poderá me ajudar.
+JÚPITER	0.000	Aceito suas desculpas, mas não sei como poderia ajudá-lo.
+JÚPITER	3.000	Como pode perceber, estou enfraquecido pela ausência da energia
+JÚPITER	6.000	solar, e minhas forças já não são as mesmas.
+SOL	0.000	Não precisa se preocupar. Não lhe pedirei nada que exija grandes
+SOL	4.000	esforços. Preciso apenas de informações sobre o paradeiro da Lua.
+SOL	8.000	Talvez tenha visto alguma movimentação suspeita ou ouvido algo
+SOL	11.000	que possa me ajudar.
+SOL	12.000	Qualquer pista, por menor que seja, poderá me levar até ela.
+JÚPITER	0.000	Bem, agora que mencionou isso, há algo que venho observando há algum
+JÚPITER	3.000	tempo. Antes mesmo do
+JÚPITER	4.000	Grande Eclipse, algumas movimentações estavam fora do comum,
+JÚPITER	7.000	principalmente o comportamento de Marte.
+JÚPITER	10.000	Ele estava inquieto. Parecia esconder alguma coisa e, dias antes do
+JÚPITER	13.000	ocorrido, chegou a comentar sobre a existência de um ser que vive além dos limites
+JÚPITER	17.000	de Lactarys, cuja existência
+JÚPITER	18.000	muitos ainda consideram apenas uma lenda.
+SOL	0.000	Marte? Duvido muito que ele esteja envolvido em alguma coisa. É meu
+SOL	4.000	guerreiro mais leal, e sua família mantém uma forte aliança com
+SOL	7.000	a família real há milênios. Mas que ser é esse de quem está
+SOL	11.000	falando? E o que isso teria a ver com o desaparecimento da minha amada Lua?
+JÚPITER	0.000	Nunca ouviu falar dessa lenda?
+SOL	0.000	Sim, já ouvi, mas acredita mesmo que esse ser possa ter decidido
+SOL	4.000	se vingar por acontecimentos do passado?
+JÚPITER	0.000	Considero essa possibilidade bastante provável. A família de Marte,
+JÚPITER	3.000	até hoje, não conseguiu compreender completamente essa história, e tenho quase certeza de
+JÚPITER	8.000	que ele possui informações
+JÚPITER	9.000	sobre o paradeiro da Lua. Não descarto sequer a possibilidade de
+JÚPITER	13.000	ter participado de seu
+JÚPITER	14.000	desaparecimento. Afinal, ele é vizinho do reino da Terra e pode
+JÚPITER	18.000	ter tido acesso a
+JÚPITER	19.000	informações importantes. Além disso, há outro detalhe que me chama a atenção: até agora,
+JÚPITER	24.000	Marte não o procurou, tampouco estendeu a mão para ajudá-lo em
+JÚPITER	27.000	meio a tudo o que está acontecendo. Não considera esse silêncio suspeito?
+SOL	0.000	Agora que menciona, tudo começa a fazer sentido...
+SOL	3.000	Entre tantas possibilidades, essa é a primeira pista concreta que
+SOL	6.000	tenho sobre o paradeiro da Lua. Não posso ignorá-la.
+SOL	9.000	Irei até Marte para descobrir o que sabe e, quem sabe,
+SOL	13.000	encontrar outras pistas que me levem até ela.
+JÚPITER	0.000	Tudo bem. Vá em paz e tenha cautela. Se a nossa hipótese
+JÚPITER	3.000	estiver correta, sua presença em Marte não será
+JÚPITER	7.000	bem recebida. Não poderei ajudá-lo, pois estou sem forças e
+JÚPITER	11.000	preciso proteger meu reino de possíveis ataques com a força que me resta.
+SOL	0.000	Sim, faça isso. Eu vou dar um jeito de tudo voltar ao seu devido lugar.

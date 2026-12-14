@@ -1,0 +1,198 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+[Serializable] public sealed class CampaignSave26
+{
+ public int version=1, stage, artifacts, placed, jupiterRelays;
+ public bool letterRead, plutoEntered, letterCollected;
+}
+public static class CampaignProgress26
+{
+ public const string SaveKey="SunOfMidnight.Campaign26.v1";
+ static CampaignSave26 data;
+ public static CampaignSave26 Data=>data??=Load();
+ static CampaignSave26 Load(){try{var d=JsonUtility.FromJson<CampaignSave26>(PlayerPrefs.GetString(SaveKey,""));if(d!=null&&d.version==1){d.stage=Mathf.Clamp(d.stage,0,5);d.artifacts&=7;d.placed&=d.artifacts;d.jupiterRelays&=7;return d;}}catch{}return new CampaignSave26();}
+ public static void Save(){PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(Data));PlayerPrefs.Save();}
+ public static void Reset(){data=new CampaignSave26();Save();}
+ public static bool AllowedLobby(string target,int stage){if(target=="LevelBossFight"||target=="FaseBoss")return stage==5;if(stage>=4)return target=="FaseVenus"||target=="FaseTerra2"||target=="FaseJupiter";return target==new[]{"FaseVenus","FaseTerra2","FaseJupiter","FaseMarte"}[Mathf.Clamp(stage,0,3)];}
+ public static string ArtifactName(int index)=>new[]{"Ampulheta de Vênus","Maçã dourada da Terra","Esfera armilar de Júpiter"}[index];
+#if UNITY_EDITOR
+ public static void TestData(CampaignSave26 value){data=value;}
+ public static void Reload(){data=null;}
+#endif
+}
+
+public sealed class CampaignFlow26:MonoBehaviour
+{
+ public static CampaignFlow26 Instance{get;private set;}
+ public static bool ModalOpen=>Instance&&(Instance.modal||Instance.busy);
+ public static bool IsFinalPortal(Portal p)=>p&&(p.nomeDaCena=="FaseBoss"||p.nomeDaCena=="LevelBossFight");
+ readonly List<(GameObject go,Action action,string prompt,Func<bool> visible)> interactables=new List<(GameObject,Action,string,Func<bool>)>();
+ readonly Dictionary<Behaviour,bool> frozen=new Dictionary<Behaviour,bool>();
+ Canvas ui; GameObject dialoguePanel,objectivePanel;Text speaker,body,objective,hint,nextLabel;Button nextButton;
+ bool modal,busy,closing;string[] lines;int line;Action after;
+ Transform actor;Camera camera;Vector3 cameraStart,cameraEnd;Quaternion cameraRotation;float cameraFov;CursorLockMode cursorLock;bool cursorVisible;float originalTimeScale;
+ string sceneName,notice;float noticeUntil,nextPoll;int generation;GameObject pluto,bossRoot;Portal bossPortal;bool marsOffered;
+ [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void ResetStatics(){Instance=null;}
+ [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Boot(){var go=new GameObject("Campanha / Guerra do Eclipse");DontDestroyOnLoad(go);Instance=go.AddComponent<CampaignFlow26>();}
+ void Awake(){if(Instance&&Instance!=this){Destroy(gameObject);return;}Instance=this;SceneManager.sceneLoaded+=Loaded;BuildUI();}
+ void OnDestroy(){SceneManager.sceneLoaded-=Loaded;if(Instance==this)Instance=null;}
+ void Loaded(Scene scene,LoadSceneMode mode){if(mode==LoadSceneMode.Additive)return;generation++;interactables.Clear();actor=null;pluto=null;bossPortal=null;bossRoot=null;sceneName=scene.name;nextPoll=0;busy=false;marsOffered=false;if(modal || frozen.Count > 0){Restore();modal=false;dialoguePanel.SetActive(false);}StartCoroutine(Configure(scene,generation));}
+ Transform FindActor(){var player=UnityEngine.Object.FindAnyObjectByType<StarterAssets.ThirdPersonController>();if(player)return player.transform;foreach(var m in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(m&&m.GetType().Name=="SolPortableController"&&m.gameObject.activeInHierarchy)return m.transform;return null;}
+ static Transform Marker(string name)=>GameObject.Find("Campanha26_"+name)?.transform;
+ static Vector3 At(string name,Vector3 fallback)=>Marker(name)?Marker(name).position:fallback;
+ IEnumerator Configure(Scene scene,int token){yield return null;yield return null;if(token!=generation||scene.name=="Loading"||scene.name=="menu")yield break;actor=FindActor();if(!actor)yield break;
+  var d=CampaignProgress26.Data;
+  if(scene.name=="Lobby")SetupLobby();
+  if(scene.name=="FaseVenus"){
+   var spot=At("Carta",actor.position+actor.forward*3);var letter=Paper(spot);Add(letter,()=>StartCoroutine(ReadLetter(letter)),"[E] Pegar a carta dos habitantes",()=>!CampaignProgress26.Data.letterCollected);
+   if(!d.letterRead&&d.stage==0){float until=Time.unscaledTime+12;while((VenusCoreSequence19.IsCinematic||LobbyOpening.IsActive||UnityEngine.Object.FindAnyObjectByType<VenusStructureArrival>())&&Time.unscaledTime<until)yield return null;if(token==generation && !busy && !modal) yield return ReadLetter(letter);}
+  }
+  if(scene.name=="FaseTerra2"){
+   pluto=NPC(At("Pluto",new Vector3(-16.5f,14.52f,-29.2f)),"PLUTÃO");Add(pluto,TalkPlutoTerra,"[E] Conversar com PLUTÃO",()=>d.stage<=2&&TerraReady());
+  }
+  if(scene.name=="FaseJupiter"&&d.stage<=2)SetupJupiter();
+  int artifact=scene.name=="FaseVenus"?0:scene.name=="FaseTerra2"?1:scene.name=="FaseJupiter"?2:-1;
+  if(artifact>=0&&d.stage>=4){int bit=1<<artifact;var go=Artifact(artifact,At("Artefato",actor.position+actor.forward*8));Add(go,()=>Collect(artifact,go),"[E] Recolher "+CampaignProgress26.ArtifactName(artifact),()=>!(d.artifacts.Has(bit)));}
+ }
+ static bool Has(int value,int bit)=>(value&bit)!=0;
+ void Add(GameObject go,Action action,string prompt,Func<bool> visible){interactables.Add((go,action,prompt,visible));go.SetActive(visible());}
+ bool TerraReady(){var p=UnityEngine.Object.FindAnyObjectByType<Terra2Purifier>();return p&&p.IsComplete;}
+ VenusLetterPickup28 letterPose; GameObject activeLetter;
+ IEnumerator ReadLetter(GameObject letter)
+ {
+     if (ModalOpen || !actor || !letter || Time.timeScale <= 0f || CampaignProgress26.Data.letterCollected) yield break; activeLetter=letter;
+     var toward = Vector3.ProjectOnPlane(letter.transform.position - actor.position, Vector3.up);
+     if (toward.sqrMagnitude < .01f) toward = actor.forward;
+     toward.Normalize();
+     Capture();
+     int token = generation;
+     busy = true;
+     Vector3 start = actor.position;
+     Quaternion facing = Quaternion.LookRotation(toward);
+     Quaternion startRotation = actor.rotation;
+     var controller = actor.GetComponent<CharacterController>();
+     var animator = actor.GetComponentsInChildren<Animator>().FirstOrDefault(anim => anim.isHuman);
+     if (animator && animator.parameters.Any(parameter => parameter.name == "Speed")) animator.SetFloat("Speed", 0f);
+     if (controller && controller.enabled && Vector3.Distance(start, letter.transform.position) > 1.15f)
+     {
+         float distance = Mathf.Max(0f, Vector3.Dot(letter.transform.position - start, toward) - .45f);
+         float moved = 0f; if(animator)animator.SetFloat("Speed",2f);
+         for (float t = 0; t < .8f && token == generation && actor; t += Time.unscaledDeltaTime)
+         {
+             float step = distance * Mathf.SmoothStep(0, 1, t / .8f);
+             controller.Move(toward * (step - moved) + Vector3.down * 2f * Time.unscaledDeltaTime);
+             moved = step;
+             actor.rotation = Quaternion.Slerp(startRotation, facing, Mathf.Clamp01(t / .35f));
+             yield return null;
+         }
+     }
+     if (token != generation || !actor) yield break;
+     actor.rotation = facing; if(animator)animator.SetFloat("Speed",0f);
+     if (animator)
+     {
+         letterPose = animator.gameObject.AddComponent<VenusLetterPickup28>();
+         letterPose.Begin(animator, actor, letter.transform);
+     }
+     Vector3 focus = Vector3.Lerp(actor.position, letter.transform.position, .34f) + Vector3.up * .85f;
+     Vector3 eye = ClearDialogueEye(focus, actor.position + actor.right * 1.7f - toward * .8f + Vector3.up * 1.65f);
+     for (float t = 0; t < .74f && token == generation && actor; t += Time.unscaledDeltaTime)
+     {
+         if (camera)
+         {
+             camera.transform.position = Vector3.Lerp(cameraStart, eye, Mathf.SmoothStep(0, 1, t / .74f));
+             camera.transform.rotation = Quaternion.Slerp(cameraRotation, Quaternion.LookRotation(focus - eye), t / .74f);
+         }
+         yield return null;
+     }
+     if (token != generation || !actor) yield break;
+     yield return new WaitForSecondsRealtime(1.15f); if(token!=generation||!actor)yield break; busy = false;
+     ShowLetter();
+ }
+ void ShowLetter(){OpenDialogue("CARTA DOS REFUGIADOS",new[]{"Sol, os habitantes de Vênus e da Terra partiram em busca de refúgio em Urano. Sem seus povos, os dois reinos estão prestes a ser extintos.","Restaure o núcleo de Vênus e siga imediatamente para a Terra. Ainda podemos impedir que o vazio apague os dois reinos."},()=>{CampaignProgress26.Data.letterRead=true;CampaignProgress26.Data.letterCollected=true;CampaignProgress26.Save();if(activeLetter)activeLetter.SetActive(false);});}
+ public static void ReadStoredLetter(){if(!Instance||ModalOpen||!CampaignProgress26.Data.letterCollected)return;Instance.Dialogue("CARTA DOS HABITANTES",new[]{"Sol, os habitantes de Vênus e da Terra partiram em busca de refúgio em Urano. Sem seus povos, os dois reinos estão prestes a ser extintos.","Restaure o núcleo de Vênus e siga imediatamente para a Terra. Ainda podemos impedir que o vazio apague os dois reinos."},()=>{});} 
+ void TalkPlutoTerra(){Dialogue("PLUTÃO",new[]{"Sol, eu sou Plutão. Você devolveu esperança à Terra. Mas não vá para Marte ainda.","Primeiro, procure Júpiter. A rota dele pode nos aproximar da origem deste desequilíbrio.","Atravesse o portal do templo para Júpiter. Depois de ajudá-lo, siga para Marte."},()=>{if(CampaignProgress26.Data.stage==1){CampaignProgress26.Data.stage=2;CampaignProgress26.Save();}Notify("Júpiter é seu próximo destino. O portal do templo foi liberado.");},pluto?pluto.transform:null);}
+ void SetupJupiter(){for(int i=0;i<3;i++){int index=i,bit=1<<i;var p=At("Selo"+(i+1),actor.position+actor.forward*(8+i*8)+actor.right*(i-1)*6);var seal=Seal(p,i);Add(seal,()=>{
+   if(Has(CampaignProgress26.Data.jupiterRelays,bit)){Notify("Este selo já foi restaurado.");return;}CampaignProgress26.Data.jupiterRelays|=bit;CampaignProgress26.Save();var light=seal.GetComponentInChildren<Light>();if(light){light.color=new Color(1,.77f,.35f);light.intensity=3;}Notify("Selo orbital "+(index+1)+" restaurado.");if(CampaignProgress26.Data.jupiterRelays==7)Dialogue("JÚPITER",new[]{"As órbitas voltaram a responder à luz. Você estabilizou os três selos do meu reino.","Marte conhece a chave para enfrentar o Buraco Negro. Atravesse o portal e encontre-o."},()=>{});
+  },"[E] Restaurar selo orbital "+(i+1),()=>true);}}
+ void Collect(int index,GameObject go){int bit=1<<index;if(Has(CampaignProgress26.Data.artifacts,bit))return;CampaignProgress26.Data.artifacts|=bit;CampaignProgress26.Save();go.SetActive(false);Dialogue("ARTEFATO ENCONTRADO",new[]{CampaignProgress26.ArtifactName(index)+" agora está no seu inventário.","Leve este artefato ao pedestal correspondente no centro do lobby."},()=>{});}
+ void SetupLobby(){var d=CampaignProgress26.Data;bossPortal=UnityEngine.Object.FindObjectsByType<Portal>(FindObjectsInactive.Include,FindObjectsSortMode.None).FirstOrDefault(IsFinalPortal);if(bossPortal){bossRoot=bossPortal.transform.root.gameObject;var t=bossPortal.transform;while(t.parent&&t.name!="PortalBoss")t=t.parent;if(t.name=="PortalBoss")bossRoot=t.gameObject;SetBossVisible(d.stage>=5);}
+  if(d.stage<4)return;var center=At("Ritual",new Vector3(-117.9f,.35f,351.78f));var offsets=new[]{new Vector3(-2.2f,0,-1.4f),new Vector3(0,0,2.4f),new Vector3(2.2f,0,-1.4f)};
+  for(int i=0;i<3;i++){int index=i,bit=1<<i;var pos=center+offsets[i];var pad=Pedestal(pos,i);if(Has(d.placed,bit))Artifact(i,pos+Vector3.up*.9f);Add(pad,()=>Place(index,pos),"[E] Posicionar "+CampaignProgress26.ArtifactName(index),()=>true);}
+  if(d.stage==5&&!d.plutoEntered)StartCoroutine(PlutoArrival());
+ }
+ void SetBossVisible(bool visible){if(bossRoot)bossRoot.SetActive(visible);foreach(var marker in UnityEngine.Object.FindObjectsByType<PortalAccessibility>(FindObjectsInactive.Include,FindObjectsSortMode.None)){if(marker.destination=="Boss"||marker.destination=="LevelBossFight"||marker.destination=="Buraco Negro"){marker.destination="Buraco Negro";if(marker.label)marker.label.text="BURACO NEGRO";marker.gameObject.SetActive(visible);}else if(marker.destination=="Terra2"&&marker.label)marker.label.text="TERRA";}}
+ void Place(int index,Vector3 pos){var d=CampaignProgress26.Data;int bit=1<<index;if(Has(d.placed,bit)){Notify("Este artefato já está posicionado.");return;}if(!Has(d.artifacts,bit)){Notify("Encontre primeiro: "+CampaignProgress26.ArtifactName(index));return;}d.placed|=bit;CampaignProgress26.Save();Artifact(index,pos+Vector3.up*.9f);if(d.placed==7)StartCoroutine(Ritual());else Notify("Artefato posicionado. Restam "+(3-Count(d.placed))+" pedestais.");}
+ static int Count(int mask){int n=0;for(int i=0;i<3;i++)if(Has(mask,1<<i))n++;return n;}
+ IEnumerator Ritual(){busy=true;Capture();var center=At("Ritual",actor.position);var focus=center+Vector3.up*1.1f;Vector3 begin=camera?camera.transform.position:Vector3.zero;Quaternion rotation=camera?camera.transform.rotation:Quaternion.identity;
+  for(float t=0;t<3;t+=Time.unscaledDeltaTime){if(camera){float a=t*.3f;var p=center+new Vector3(Mathf.Sin(a)*7,4,-Mathf.Cos(a)*7);camera.transform.position=Vector3.Lerp(begin,p,Mathf.SmoothStep(0,1,t));camera.transform.rotation=Quaternion.Slerp(rotation,Quaternion.LookRotation(focus-camera.transform.position),Mathf.SmoothStep(0,1,t));}yield return null;}
+  CampaignProgress26.Data.stage=5;CampaignProgress26.Save();SetBossVisible(true);Restore();busy=false;yield return PlutoArrival();}
+ IEnumerator PlutoArrival(){if(CampaignProgress26.Data.plutoEntered||busy)yield break;while(LobbyOpening.IsActive||LobbyReturnArrival.IsActive)yield return null;if(!bossPortal)yield break;var center=At("Ritual",actor?actor.position:bossPortal.transform.position);bossPortal.GetWalkingPath(center,out var plane,out var destination,out var direction);var start=plane-direction*4;start.y=center.y;pluto=NPC(start,"PLUTÃO");bool done=false;Dialogue("PLUTÃO",new[]{"Você reuniu a ampulheta, a maçã dourada e a esfera armilar. O portal do Buraco Negro finalmente se abriu.","Eu vou primeiro, Sol. Encontre-me do outro lado."},()=>{done=true;},pluto.transform);while(!done)yield return null;
+  busy=true;Capture();var npc=pluto.transform;var animator=pluto.GetComponentInChildren<Animator>();if(animator){animator.applyRootMotion=false;if(animator.parameters.Any(p=>p.name=="Speed"))animator.SetFloat("Speed",1.6f);}destination.y=start.y;var original=npc.position;var npcRotation=npc.rotation;
+  for(float t=0;t<3;t+=Time.unscaledDeltaTime){npc.SetPositionAndRotation(Vector3.Lerp(original,destination,Mathf.Clamp01(t/3)),Quaternion.Slerp(npcRotation,Quaternion.LookRotation(direction),Mathf.SmoothStep(0,1,t/.6f)));if(camera){var eye=plane-direction*6+Vector3.Cross(Vector3.up,direction)*2.5f+Vector3.up*2.5f;camera.transform.position=Vector3.Lerp(camera.transform.position,eye,Time.unscaledDeltaTime*3);camera.transform.LookAt(npc.position+Vector3.up*1.2f);}yield return null;}
+  Destroy(pluto);CampaignProgress26.Data.plutoEntered=true;CampaignProgress26.Save();Restore();busy=false;Notify(Application.CanStreamedLevelBeLoaded("LevelBossFight")?"Plutão atravessou. Entre no portal do Buraco Negro.":"Plutão atravessou. A passagem para o confronto final está preparada.");}
+ void Update(){if(sceneName=="menu"||sceneName=="Loading"){objectivePanel.SetActive(false);hint.text="";return;}objectivePanel.SetActive(!modal&&!busy&&Time.timeScale>0&&!Terra2MoleculePuzzle.AnyOpen&&!VenusLabRiddle.ModalOpen);((RectTransform)objectivePanel.transform).sizeDelta=new Vector2(440,CampaignProgress26.Data.stage>=4?200:140);objective.text=Objective();((RectTransform)objectivePanel.transform).anchoredPosition=new Vector2(-24,-(sceneName.Contains("Venus")?88+VenusKeyInventoryHUD.DestinationCardHeight:76));if(modal){bool reading=letterPose;var box=(RectTransform)dialoguePanel.transform;box.sizeDelta=new Vector2(1140,reading?300:430);box.anchoredPosition=new Vector2(0,reading?175:245);speaker.rectTransform.anchoredPosition=new Vector2(0,reading?95:145);body.rectTransform.anchoredPosition=new Vector2(0,reading?5:10);body.rectTransform.sizeDelta=new Vector2(1020,reading?125:210);((RectTransform)nextButton.transform).anchoredPosition=new Vector2(0,reading?-105:-160);if(!closing&&Keyboard.current!=null&&(Keyboard.current.enterKey.wasPressedThisFrame||Keyboard.current.spaceKey.wasPressedThisFrame))Next();return;}if(busy||Time.timeScale<=0){hint.text="";return;}if(!actor)actor=FindActor();if(!actor)return;
+  if(Time.unscaledTime>=nextPoll){nextPoll=Time.unscaledTime+.25f;foreach(var item in interactables)if(item.go)item.go.SetActive(item.visible());CheckCompletion();}
+  float best=3.2f;int nearest=-1;for(int i=0;i<interactables.Count;i++){var item=interactables[i];if(!item.go||!item.go.activeInHierarchy)continue;float dist=Vector3.Distance(actor.position,item.go.transform.position);if(dist<best){best=dist;nearest=i;}}
+  hint.text=Time.unscaledTime<noticeUntil?notice:nearest>=0?interactables[nearest].prompt:"";if(nearest>=0&&Keyboard.current!=null&&Keyboard.current.eKey.wasPressedThisFrame)interactables[nearest].action();
+ }
+ void CheckCompletion(){var d=CampaignProgress26.Data;if(d.stage==0&&sceneName=="FaseVenus"&&d.letterRead&&VenusCoreSequence19.Activated&&!VenusCoreSequence19.IsCinematic){d.stage=1;CampaignProgress26.Save();Load("FaseTerra2");}
+  if(d.stage==3&&sceneName=="FaseMarte"&&!marsOffered){var dialogue=UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include,FindObjectsSortMode.None).FirstOrDefault(x=>x&&x.GetType().Name=="GuardianCalmingDialogue");if(dialogue&&Flag(dialogue,"IsPacified")&&!Flag(dialogue,"IsOpen")){marsOffered=true;Dialogue("MARTE",new[]{"Sol, para abrir o caminho até o Buraco Negro, precisamos reunir três testemunhos dos reinos.","Encontre uma ampulheta em Vênus, uma maçã dourada na Terra e uma esfera armilar em Júpiter.","Depois, posicione os três artefatos nos pedestais do centro do lobby. A união deles abrirá o portal final."},()=>{d.stage=4;CampaignProgress26.Save();LobbyReturnArrival.PrepareReturn("FaseMarte");Load("Lobby");},dialogue.transform);}}}
+ static bool Flag(MonoBehaviour value,string property)=>value.GetType().GetProperty(property)?.GetValue(value) is bool b&&b;
+ public static bool TryRoute(Portal portal,out string target){target=portal.nomeDaCena;if(!Instance)return true;if(ModalOpen)return false;var d=CampaignProgress26.Data;string source=portal.gameObject.scene.name;
+  if(source=="Lobby"){if(IsFinalPortal(portal)){target="LevelBossFight";if(d.stage!=5||d.placed!=7||!d.plutoEntered){Instance.Notify("Reúna os três artefatos e conclua o ritual no centro do lobby.");return false;}if(!Application.CanStreamedLevelBeLoaded(target)){Instance.Notify("O confronto final ainda não está disponível. Sua jornada foi salva.");return false;}return true;}if(!CampaignProgress26.AllowedLobby(target,d.stage)){Instance.Notify("Siga a ordem da jornada: "+Instance.Destination()+".");return false;}return true;}
+  if(source=="FaseTerra2"&&d.stage<4){if(d.stage<2){Instance.Notify(Instance.TerraReady()?"Converse com PLUTÃO antes de entrar no portal.":"Conclua a purificação da Terra antes de partir.");return false;}target="FaseJupiter";return true;}
+  if(source=="FaseJupiter"&&d.stage<4){if(d.jupiterRelays!=7){Instance.Notify("Restaure os três selos orbitais de Júpiter.");return false;}d.stage=3;CampaignProgress26.Save();target="FaseMarte";return true;}
+  if(d.stage>=4&&source!="Lobby"){target="Lobby";LobbyReturnArrival.PrepareReturn(source);return true;}return true;
+ }
+ public static bool CanActivateVenusCore()=>!Instance||CampaignProgress26.Data.stage!=0||CampaignProgress26.Data.letterRead;
+ public void Notify(string message){notice=message;noticeUntil=Time.unscaledTime+3.5f;}
+ void Load(string target){if(busy)return;busy=true;PlayerPrefs.SetString("ProximaCena",target);VenusTunnelFade.Begin(Application.CanStreamedLevelBeLoaded("Loading")?"Loading":target);}
+ string Destination()=>new[]{"Vênus","Terra","Júpiter","Marte","os três artefatos","o Buraco Negro"}[CampaignProgress26.Data.stage];
+ string Objective(){var d=CampaignProgress26.Data;return d.stage switch{0=>"VÊNUS\nLeia a carta e restaure o núcleo do reino.",1=>"TERRA\nConclua a purificação e encontre PLUTÃO junto ao portal do templo.",2=>"JÚPITER\nRestaure os selos orbitais: "+Count(d.jupiterRelays)+" / 3. Depois, siga para Marte.",3=>"MARTE\nConclua o desafio da arena e ouça a missão de Marte.",4=>"OS TRÊS ARTEFATOS\n"+(Has(d.artifacts,1)?"✓ ":"○ ")+"Ampulheta / Vênus   "+(Has(d.artifacts,2)?"✓ ":"○ ")+"Maçã dourada / Terra\n"+(Has(d.artifacts,4)?"✓ ":"○ ")+"Esfera armilar / Júpiter\nPedestais do lobby: "+Count(d.placed)+" / 3",_=>"BURACO NEGRO\n"+(d.plutoEntered?"Plutão atravessou. A passagem final está aberta.":"Aguarde Plutão atravessar o portal.")};}
+ public void Dialogue(string title,string[] text,Action finished,Transform focus=null){if(modal||busy)return;actor=actor?actor:FindActor();Capture();OpenDialogue(title,text,finished);if(focus&&actor){var facing=Vector3.ProjectOnPlane(actor.position-focus.position,Vector3.up);if(facing.sqrMagnitude>.01f)focus.rotation=Quaternion.LookRotation(facing);}if(camera&&focus){Vector3 delta=Vector3.ProjectOnPlane(focus.position-actor.position,Vector3.up).normalized;cameraEnd=(Vector3.Distance(actor.position,focus.position)>8?focus.position-delta*3:actor.position-delta*2)+Vector3.Cross(Vector3.up,delta)*2+Vector3.up*1.8f;cameraEnd=ClearDialogueEye(focus.position+Vector3.up*1.25f,cameraEnd);StartCoroutine(DialogueCamera(focus));}}
+ void OpenDialogue(string title, string[] text, Action finished)
+ {
+     lines = text; line = 0; after = finished; modal = true; closing = false;
+     speaker.text = title; body.text = lines[0]; nextLabel.text = lines.Length > 1 ? "Continuar" : "Concluir";
+     dialoguePanel.SetActive(true);
+ }
+ static Vector3 ClearDialogueEye(Vector3 focus,Vector3 desired){var offset=desired-focus;var best=desired;float score=float.NegativeInfinity;for(int i=0;i<16;i++){var candidate=focus+Quaternion.Euler(0,i*22.5f,0)*offset;var delta=candidate-focus;float clearance=delta.magnitude;if(Physics.SphereCast(focus,.2f,delta.normalized,out var hit,clearance,~0,QueryTriggerInteraction.Ignore))clearance=Mathf.Max(.25f,hit.distance-.2f);var eye=focus+delta.normalized*clearance;float value=clearance-Vector3.Distance(candidate,desired)*.12f;if(Physics.CheckSphere(eye,.18f,~0,QueryTriggerInteraction.Ignore))value-=20;if(value>score){score=value;best=eye;}}return best;}
+ IEnumerator DialogueCamera(Transform focus){for(float t=0;t<.5f&&modal&&!closing;t+=Time.unscaledDeltaTime){if(camera&&focus){camera.transform.position=Vector3.Lerp(cameraStart,cameraEnd,Mathf.SmoothStep(0,1,t/.5f));camera.transform.LookAt((Vector3.Distance(actor.position,focus.position)>8?focus.position:Vector3.Lerp(actor.position,focus.position,.65f))+Vector3.up*1.25f);}yield return null;}}
+ void Next(){if(!modal||closing)return;line++;if(line>=lines.Length){closing=true;StartCoroutine(CloseDialogue());}else{body.text=lines[line];nextLabel.text=line==lines.Length-1?(letterPose?"Guardar carta":"Concluir"):"Continuar";}}
+ IEnumerator CloseDialogue(){dialoguePanel.SetActive(false);float duration=letterPose ? .85f : .36f;if(letterPose)letterPose.Stand();var pos=camera?camera.transform.position:Vector3.zero;var rot=camera?camera.transform.rotation:Quaternion.identity;for(float t=0;t<duration;t+=Time.unscaledDeltaTime){if(camera){camera.transform.position=Vector3.Lerp(pos,cameraStart,t/duration);camera.transform.rotation=Quaternion.Slerp(rot,cameraRotation,t/duration);}yield return null;}Restore();modal=closing=false;var action=after;after=null;action?.Invoke();}
+ void Capture(){frozen.Clear();foreach(var canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include,FindObjectsSortMode.None))if(canvas!=ui&&canvas.renderMode!=RenderMode.WorldSpace&&canvas.gameObject.scene==SceneManager.GetActiveScene()){frozen[canvas]=canvas.enabled;canvas.enabled=false;}actor=actor?actor:FindActor();camera=Camera.main;originalTimeScale=Time.timeScale;cursorLock=Cursor.lockState;cursorVisible=Cursor.visible;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;if(actor){foreach(var b in actor.GetComponents<Behaviour>())if(b&&(b.GetType().Name=="ThirdPersonController"||b.GetType().Name=="SolPortableController"||b.GetType().Name=="Terra2Dodge"||b.GetType().Name=="SolPortableDodge"||b.GetType().Name=="SolPortablePush")){frozen[b]=b.enabled;b.enabled=false;}var animator=actor.GetComponent<Animator>();if(animator&&animator.parameters.Any(p=>p.name=="Speed"))animator.SetFloat("Speed",0);}if(camera){cameraStart=camera.transform.position;cameraRotation=camera.transform.rotation;cameraFov=camera.fieldOfView;foreach(var b in camera.GetComponents<Behaviour>())if(b&&(b.GetType().Name.Contains("FollowCamera")||b.GetType().Name=="SolPortableCamera"||b.GetType().Name.Contains("CameraCollision")||b.GetType().Name.Contains("CinemachineBrain"))){frozen[b]=b.enabled;b.enabled=false;}}}
+ void Restore(){foreach(var item in frozen)if(item.Key)item.Key.enabled=item.Value;frozen.Clear();if(camera){camera.transform.SetPositionAndRotation(cameraStart,cameraRotation);camera.fieldOfView=cameraFov;}Time.timeScale=originalTimeScale>0?originalTimeScale:1;Cursor.lockState=cursorLock;Cursor.visible=cursorVisible;}
+ void BuildUI(){var root=new GameObject("História / interface",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));root.transform.SetParent(transform,false);ui=root.GetComponent<Canvas>();ui.renderMode=RenderMode.ScreenSpaceOverlay;ui.sortingOrder=550;var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1600,900);scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+  objectivePanel=Panel(root.transform,"Objetivo da jornada",new Vector2(1,1),new Vector2(-24,-172),new Vector2(440,140),new Color(.025f,.02f,.015f,.78f));objectivePanel.GetComponent<RectTransform>().pivot=Vector2.one;objective=Label(objectivePanel.transform,"Objetivo",24,new Color(1,.88f,.63f));objective.alignment=TextAnchor.UpperLeft;Inset(objective.rectTransform,14);hint=Label(root.transform,"Interação",25,Color.white);hint.rectTransform.anchorMin=hint.rectTransform.anchorMax=new Vector2(.5f,0);hint.rectTransform.anchoredPosition=new Vector2(0,125);hint.rectTransform.sizeDelta=new Vector2(1250,70);
+  dialoguePanel=Panel(root.transform,"Diálogo da campanha",new Vector2(.5f,0),new Vector2(0,245),new Vector2(1140,430),new Color(.025f,.02f,.015f,.98f));var frame=new GameObject("Moldura",typeof(RectTransform),typeof(CanvasRenderer),typeof(SettingsGoldFrame));frame.transform.SetParent(dialoguePanel.transform,false);Inset((RectTransform)frame.transform,0);frame.GetComponent<SettingsGoldFrame>().Thickness=3;frame.GetComponent<SettingsGoldFrame>().raycastTarget=false;
+  speaker=Label(dialoguePanel.transform,"Nome",39,new Color(1,.86f,.58f));speaker.font=GameTypography.Title;speaker.rectTransform.anchoredPosition=new Vector2(0,145);speaker.rectTransform.sizeDelta=new Vector2(1020,64);body=Label(dialoguePanel.transform,"Fala",27,Color.white);body.rectTransform.anchoredPosition=new Vector2(0,10);body.rectTransform.sizeDelta=new Vector2(1020,210);body.alignment=TextAnchor.UpperLeft;
+  var button=Panel(dialoguePanel.transform,"Continuar diálogo",new Vector2(.5f,.5f),new Vector2(0,-160),new Vector2(330,56),Color.black);nextButton=button.AddComponent<Button>();nextButton.targetGraphic=button.GetComponent<Image>();nextLabel=Label(button.transform,"Texto",25,Color.white);Inset(nextLabel.rectTransform,4);nextButton.onClick.AddListener(Next);dialoguePanel.SetActive(false);objectivePanel.SetActive(false);}
+ static void Inset(RectTransform r,float value){r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=Vector2.one*value;r.offsetMax=Vector2.one*-value;}
+ static GameObject Panel(Transform parent,string name,Vector2 anchor,Vector2 pos,Vector2 size,Color color){var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(Image));go.transform.SetParent(parent,false);var r=(RectTransform)go.transform;r.anchorMin=r.anchorMax=anchor;r.anchoredPosition=pos;r.sizeDelta=size;go.GetComponent<Image>().color=color;return go;}
+ static Text Label(Transform parent,string name,int size,Color color){var go=new GameObject(name,typeof(RectTransform),typeof(CanvasRenderer),typeof(Text));go.transform.SetParent(parent,false);var t=go.GetComponent<Text>();t.font=GameTypography.Subtitle;t.fontSize=size;t.color=color;t.alignment=TextAnchor.MiddleCenter;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Overflow;t.raycastTarget=false;return t;}
+ static GameObject Model(string resource,Vector3 pos){var prefab=Resources.Load<GameObject>("Campaign26/"+resource);if(!prefab){Debug.LogError("Modelo da campanha ausente: "+resource);return new GameObject(resource){transform={position=pos}};}return Instantiate(prefab,pos,Quaternion.identity);}
+ static GameObject Artifact(int index,Vector3 pos){var g=Model(new[]{"Ampulheta","MacaDourada","EsferaArmilar"}[index],pos+Vector3.up*.55f);g.name=CampaignProgress26.ArtifactName(index);return g;}
+ static GameObject NPC(Vector3 pos,string name){var g=Model("Plutao",pos);g.name=name;var anim=g.GetComponentInChildren<Animator>();if(anim){anim.applyRootMotion=false;foreach(var parameter in anim.parameters){if(parameter.name=="MotionSpeed")anim.SetFloat("MotionSpeed",1);if(parameter.name=="Speed")anim.SetFloat("Speed",0);if(parameter.name=="Grounded")anim.SetBool("Grounded",true);}}NormalizeNPC(g);WorldLabel(g.transform,name,new Vector3(0,2.2f,0));return g;}
+ static void NormalizeNPC(GameObject g){var model=g.transform.Find("Personagem");if(!model)return;foreach(var a in model.GetComponentsInChildren<Animator>())a.Update(0);var bounds=new Bounds();bool found=false;foreach(var r in model.GetComponentsInChildren<SkinnedMeshRenderer>()){if(!r.enabled)continue;var mesh=new Mesh();r.BakeMesh(mesh);foreach(var vertex in mesh.vertices){var point=r.transform.TransformPoint(vertex);if(!found){bounds=new Bounds(point,Vector3.zero);found=true;}else bounds.Encapsulate(point);}Destroy(mesh);}if(!found||bounds.size.y<.1f)return;var wrapper=new GameObject("Escala de Plutao").transform;wrapper.SetParent(g.transform,false);model.SetParent(wrapper,true);float scale=1.85f/bounds.size.y;wrapper.localScale=Vector3.one*scale;wrapper.localPosition=Vector3.up*((g.transform.position.y-bounds.min.y)*scale);}
+ static GameObject Paper(Vector3 pos)
+ {
+     Transform marker = Marker("Carta");
+     if (marker && marker.childCount > 0) return marker.GetChild(0).gameObject;
+     if (Physics.Raycast(pos + Vector3.up * .45f, Vector3.down, out var hit, 2f, ~0, QueryTriggerInteraction.Ignore))
+         pos = hit.point + Vector3.up * .015f;
+     return Model("Carta", pos);
+ }
+ static GameObject Pedestal(Vector3 pos,int index){var g=Model("Pedestal",pos);WorldLabel(g.transform,CampaignProgress26.ArtifactName(index),new Vector3(0,1.65f,0));return g;}
+ static GameObject Seal(Vector3 pos,int i){var g=Model("SeloOrbital",pos);g.name="Selo orbital "+(i+1);WorldLabel(g.transform,"SELO "+(i+1),new Vector3(0,1.8f,0));return g;}
+ static void WorldLabel(Transform parent,string text,Vector3 offset){var go=new GameObject("Identificação",typeof(TextMesh));go.transform.SetParent(parent,false);go.transform.localPosition=offset;var label=go.GetComponent<TextMesh>();label.text=text;label.font=GameTypography.Subtitle;label.fontSize=44;label.characterSize=.035f;label.anchor=TextAnchor.MiddleCenter;label.color=new Color(1,.88f,.6f);if(label.font)label.GetComponent<MeshRenderer>().sharedMaterial=label.font.material;}
+ void LateUpdate(){if(camera==null)camera=Camera.main;if(camera&&pluto)foreach(var label in pluto.GetComponentsInChildren<TextMesh>())label.transform.rotation=Quaternion.LookRotation(label.transform.position-camera.transform.position);if(camera)foreach(var item in interactables)if(item.go)foreach(var text in item.go.GetComponentsInChildren<TextMesh>())text.transform.rotation=Quaternion.LookRotation(text.transform.position-camera.transform.position);}
+}
+
+static class CampaignBitExtension26{public static bool Has(this int value,int bit)=>(value&bit)!=0;}

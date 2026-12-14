@@ -1,0 +1,182 @@
+newmtl aiStandardSurface1SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl aiStandardSurface3SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl aiStandardSurface4SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl initialShadingGroup
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface10SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface11SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface12SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface13SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface14SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface16SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface18SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface19SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface20SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface2SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface3SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface4SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface5SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface6SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface7SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface8SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl Masmorra:standardSurface9SG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl tunnelSG
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl tunnelSG1
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl tunnelSG2
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl tunnelSG3
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+
+newmtl tunnelSG4
+Ka 0.2 0.2 0.2
+Kd 0.65 0.39 0.18
+Ks 0.1 0.1 0.1
+Ns 12
+d 1
+

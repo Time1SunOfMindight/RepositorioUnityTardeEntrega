@@ -1,0 +1,13 @@
+# Fontes gratuitas aplicadas
+
+Italiana Regular substitui a fonte dos títulos. Nunito Regular atende textos, botões e instruções; Nunito Bold atende os nomes das pedras e textos destacados. São alternativas visuais às fontes da referência, e não as fontes originais Blosta/Opun Mai/Myriad.
+
+Arquivos reais incluídos em Assets/Resources/GuardianFonts: Title.ttf, Body.ttf e BodyStrong.ttf. O jogo carrega essas fontes sem exigir instalação no computador do jogador. Licenças SIL OFL 1.1 incluídas em Assets/StreamingAssets/FontLicenses para acompanhar a distribuição.
+
+Fontes:
+- Italiana: https://github.com/google/fonts/tree/main/ofl/italiana
+- Nunito estática: https://github.com/google-fonts-bower/nunito-bower
+
+Validação no Play Mode: arquivos incorporados carregados corretamente; famílias Italiana e Nunito reconhecidas; suporte aos acentos portugueses nas três fontes; interface do puzzle, barra do boss e diálogo revisados visualmente. Solução da fechadura, abertura do portão e retorno dos controles também passaram, sem erros de execução.
+
+Prévias: arena-fontes-puzzle.png, arena-fontes-dialogo.png e arena-fontes-combate.png.

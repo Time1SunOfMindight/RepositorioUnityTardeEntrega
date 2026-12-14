@@ -1,0 +1,6 @@
+using System.IO;using System.Linq;using UnityEngine;using UnityEngine.SceneManagement;using UnityEditor;using UnityEditor.SceneManagement;
+[InitializeOnLoad]public static class VenusRemoveEntrySignOct29 {
+ const string Work="C:/Users/49958944898/Documents/Codex/2026-10-28/ent6/work/remove-sign/";
+ static VenusRemoveEntrySignOct29(){EditorApplication.delayCall+=Run;EditorApplication.playModeStateChanged+=s=>{if(s==PlayModeStateChange.EnteredEditMode)Run();};}
+ static void Run(){if(File.Exists(Work+"done"))return;var scene=SceneManager.GetSceneByName("FaseVenus");if(!scene.IsValid()||!scene.isLoaded)return;foreach(var guide in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<VenusRouteGuide>(true))){if(guide.sign)guide.sign.gameObject.SetActive(false);}foreach(var t in scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Transform>(true)))if(t.name=="Suporte de orientacao inicial")t.gameObject.SetActive(false);if(EditorApplication.isPlayingOrWillChangePlaymode)return;if(!File.Exists(Work+"FaseVenus.before.unity"))File.Copy(scene.path,Work+"FaseVenus.before.unity");EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);File.WriteAllText(Work+"done","Placa inicial e suporte desativados.");}
+}

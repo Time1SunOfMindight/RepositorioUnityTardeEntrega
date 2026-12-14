@@ -1,0 +1,2 @@
+using UnityEngine;
+public sealed class VenusLabAccessPanels:MonoBehaviour{public Transform left,right;Vector3 lp,rp;float t;void Start(){lp=left.localPosition;rp=right.localPosition;}void Update(){var p=Object.FindAnyObjectByType<StarterAssets.ThirdPersonController>();bool near=p&&Vector3.Distance(p.transform.position,transform.position)<3.5f;t=Mathf.MoveTowards(t,near?1:0,Time.deltaTime*1.8f);float f=Mathf.SmoothStep(0,1,t);left.localPosition=lp+Vector3.left*f*.8f;right.localPosition=rp+Vector3.right*f*.8f;}}
